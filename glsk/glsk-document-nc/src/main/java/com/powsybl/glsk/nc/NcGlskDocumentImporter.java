@@ -37,6 +37,8 @@ public class NcGlskDocumentImporter extends AbstractGlskDocumentImporter impleme
     static final int HEADER_SIZE = 64 * 1024;
     private static final int MAX_NB_ENTRIES = 200;
     private static final int MAX_SIZE_ENTRY = 1_000_000_000;
+    private static final int BLOCK_SIZE = 64 * 1024;
+    private static final String COUNTERTRADE_REMEDIAL_ACTION = "CountertradeRemedialAction";
     static final Pattern KEYWORD = Pattern.compile("<(?:[\\w.-]+:)?keyword>([^<]*)<");
     private static final Pattern CREATOR = Pattern.compile("<(?:[\\w.-]+:)?creator>([^<]*)<");
 
@@ -99,8 +101,56 @@ public class NcGlskDocumentImporter extends AbstractGlskDocumentImporter impleme
         if (keyword.isEmpty() || keyword.get() != NcKeyword.REMEDIAL_ACTION || headerValue(CREATOR, header) == null) {
             return false;
         }
-        String content = header + new String(entry.readNBytes(MAX_SIZE_ENTRY), StandardCharsets.UTF_8);
-        return content.contains("CountertradeRemedialAction");
+        return contains(head, entry, COUNTERTRADE_REMEDIAL_ACTION);
+    }
+
+    /**
+     * Looks for a marker in the rest of an entry, without reading all of it in memory: it is read by blocks and the search
+     * stops as soon as the marker is found. At most {@code MAX_SIZE_ENTRY} bytes of the entry are read.
+     *
+     * @param head   the part of the entry that was already read
+     * @param entry  the rest of the entry
+     * @param marker the text to look for, in ASCII
+     */
+    private static boolean contains(byte[] head, InputStream entry, String marker) throws IOException {
+        byte[] pattern = marker.getBytes(StandardCharsets.US_ASCII);
+        // the end of the previous block is kept, as the marker may be split between two blocks
+        byte[] window = new byte[BLOCK_SIZE + pattern.length - 1];
+        int kept = 0;
+        byte[] block = head;
+        int length = head.length;
+        long total = head.length;
+        while (true) {
+            System.arraycopy(block, 0, window, kept, length);
+            if (indexOf(window, kept + length, pattern) >= 0) {
+                return true;
+            }
+            int tail = Math.min(pattern.length - 1, kept + length);
+            System.arraycopy(window, kept + length - tail, window, 0, tail);
+            kept = tail;
+            if (total >= MAX_SIZE_ENTRY) {
+                return false;
+            }
+            block = entry.readNBytes(BLOCK_SIZE);
+            length = block.length;
+            if (length == 0) {
+                return false;
+            }
+            total += length;
+        }
+    }
+
+    private static int indexOf(byte[] data, int length, byte[] pattern) {
+        for (int i = 0; i <= length - pattern.length; i++) {
+            int j = 0;
+            while (j < pattern.length && data[i + j] == pattern[j]) {
+                j++;
+            }
+            if (j == pattern.length) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private static String headerValue(Pattern pattern, String header) {

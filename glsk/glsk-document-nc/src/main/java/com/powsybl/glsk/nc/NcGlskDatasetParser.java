@@ -19,6 +19,7 @@ import org.threeten.extra.Interval;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -134,8 +135,11 @@ public class NcGlskDatasetParser {
      */
     private void parseHeaders() {
         for (PropertyBag header : query(NcConstants.QUERY_HEADERS)) {
-            Instant start = parseInstant(header.get(NcConstants.REQUEST_HEADER_START_DATE));
-            Instant end = parseInstant(header.get(NcConstants.REQUEST_HEADER_END_DATE));
+            Instant start = parseInstant(header, NcConstants.REQUEST_HEADER_START_DATE);
+            Instant end = parseInstant(header, NcConstants.REQUEST_HEADER_END_DATE);
+            if (start == null || end == null) {
+                continue;
+            }
             if (validityStart == null || start.isBefore(validityStart)) {
                 validityStart = start;
             }
@@ -170,8 +174,8 @@ public class NcGlskDatasetParser {
                 GlskStrategyKind.fromUrl(glskStrategyValue).orElse(null),
                 literalOf(shiftMethodUrl),
                 ShiftMethodKind.fromUrl(shiftMethodUrl).orElse(null),
-                parseNullableInstant(bag.get(NcConstants.REQUEST_HEADER_START_DATE)),
-                parseNullableInstant(bag.get(NcConstants.REQUEST_HEADER_END_DATE))
+                parseInstant(bag, NcConstants.REQUEST_HEADER_START_DATE),
+                parseInstant(bag, NcConstants.REQUEST_HEADER_END_DATE)
             ));
         }
     }
@@ -209,8 +213,10 @@ public class NcGlskDatasetParser {
                         ra, interpolationValue);
             }
             Optional<Interval> validity = validityOf(bag);
-            if (availability != null && supported && validity.isPresent()) {
-                availability.addAvailabilityTimePoint(parseInstant(bag.get(NcConstants.AT_TIME)), Boolean.parseBoolean(bag.get(NcConstants.OVERRIDE_AVAILABLE)), validity.get());
+            Instant atTime = availability != null && supported && validity.isPresent()
+                ? parseInstant(bag, NcConstants.AT_TIME) : null;
+            if (atTime != null) {
+                availability.addAvailabilityTimePoint(atTime, Boolean.parseBoolean(bag.get(NcConstants.OVERRIDE_AVAILABLE)), validity.get());
             }
         }
         for (PropertyBag bag : query(NcConstants.QUERY_REMEDIAL_ACTION_AVAILABLE, NcKeyword.STEADY_STATE_INSTRUCTION)) {
@@ -224,12 +230,12 @@ public class NcGlskDatasetParser {
 
     /**
      * @return the validity window declared in the header of the profile a row belongs to, or empty if the window is empty
-     * (a profile with such a window is never valid)
+     * or has an invalid date (a profile with such a window is never valid)
      */
     private static Optional<Interval> validityOf(PropertyBag bag) {
-        Instant start = parseInstant(bag.get(NcConstants.REQUEST_HEADER_START_DATE));
-        Instant end = parseInstant(bag.get(NcConstants.REQUEST_HEADER_END_DATE));
-        return end.isAfter(start) ? Optional.of(Interval.of(start, end)) : Optional.empty();
+        Instant start = parseInstant(bag, NcConstants.REQUEST_HEADER_START_DATE);
+        Instant end = parseInstant(bag, NcConstants.REQUEST_HEADER_END_DATE);
+        return start != null && end != null && end.isAfter(start) ? Optional.of(Interval.of(start, end)) : Optional.empty();
     }
 
     private Map<String, PowerBidScheduleData> parsePowerBidSchedules() {
@@ -246,8 +252,8 @@ public class NcGlskDatasetParser {
                 BidDirectionKind.fromUrl(directionUrl).orElse(null),
                 literalOf(interpolationUrl),
                 TimeSeriesInterpolationKind.fromUrl(interpolationUrl).orElse(null),
-                parseNullableInstant(bag.get(NcConstants.REQUEST_HEADER_START_DATE)),
-                parseNullableInstant(bag.get(NcConstants.REQUEST_HEADER_END_DATE)),
+                parseInstant(bag, NcConstants.REQUEST_HEADER_START_DATE),
+                parseInstant(bag, NcConstants.REQUEST_HEADER_END_DATE),
                 new TreeMap<>(),
                 new ArrayList<>()
             ));
@@ -274,7 +280,11 @@ public class NcGlskDatasetParser {
         for (PropertyBag bag : query(NcConstants.QUERY_PARTICIPATION_FACTOR_TIME_POINTS, NcKeyword.STATE_INSTRUCTION_SCHEDULE)) {
             GlskScheduleData glskSchedule = glskSchedules.get(bag.get(NcConstants.GLSK_SCHEDULE));
             if (glskSchedule != null) {
-                glskSchedule.participationFactors().put(parseInstant(bag.get(NcConstants.AT_TIME)), Double.parseDouble(bag.get(NcConstants.PARTICIPATION_FACTOR)));
+                Instant atTime = parseInstant(bag, NcConstants.AT_TIME);
+                Double factor = parseDouble(bag, NcConstants.PARTICIPATION_FACTOR);
+                if (atTime != null && factor != null) {
+                    glskSchedule.participationFactors().put(atTime, factor);
+                }
             }
         }
     }
@@ -282,9 +292,11 @@ public class NcGlskDatasetParser {
     private void parsePowerBidScheduleTimePoints(Map<String, PowerBidScheduleData> powerBidSchedules) {
         for (PropertyBag bag : query(NcConstants.QUERY_POWER_BID_SCHEDULE_TIME_POINTS, NcKeyword.STATE_INSTRUCTION_SCHEDULE)) {
             PowerBidScheduleData powerBidSchedule = powerBidSchedules.get(bag.get(NcConstants.POWER_BID_SCHEDULE));
-            if (powerBidSchedule != null) {
-                powerBidSchedule.timePoints().put(parseInstant(bag.get(NcConstants.AT_TIME)),
-                    new PriceAndPower(parseNullableDouble(bag.get(NcConstants.PRICE)), parseNullableDouble(bag.get(NcConstants.POWER))));
+            Instant atTime = powerBidSchedule != null ? parseInstant(bag, NcConstants.AT_TIME) : null;
+            if (atTime != null) {
+                powerBidSchedule.timePoints().put(atTime,
+                    new PriceAndPower(parseDouble(bag, NcConstants.PRICE),
+                        parseDouble(bag, NcConstants.POWER)));
             }
         }
     }
@@ -390,16 +402,30 @@ public class NcGlskDatasetParser {
         return url == null ? null : url.substring(url.lastIndexOf('.') + 1);
     }
 
-    private static Instant parseInstant(String dateTime) {
-        return OffsetDateTime.parse(dateTime).toInstant();
+    /**
+     * @return the date and time of a property, or {@code null} if it is missing or is not a valid date and time: the data
+     * concerned is then ignored, with a warning, as the rest of the data remains usable
+     */
+    private static Instant parseInstant(PropertyBag bag, String property) {
+        String dateTime = bag.get(property);
+        if (dateTime == null) {
+            return null;
+        }
+        try {
+            return OffsetDateTime.parse(dateTime).toInstant();
+        } catch (DateTimeParseException e) {
+            LOGGER.warn("Invalid value for property {} : {}", property, dateTime);
+            return null;
+        }
     }
 
-    private static Instant parseNullableInstant(String dateTime) {
-        return dateTime == null ? null : parseInstant(dateTime);
-    }
-
-    private static Double parseNullableDouble(String value) {
-        return value == null ? null : Double.valueOf(value);
+    /**
+     * @return the number of a property, or {@code null} if it is missing, is not a number (the bag reports it with a warning)
+     * or is not finite: the data concerned is then ignored, as the rest of the data remains usable
+     */
+    private static Double parseDouble(PropertyBag bag, String property) {
+        double value = bag.asDouble(property);
+        return Double.isFinite(value) ? value : null;
     }
 
     public Instant getValidityStart() {
