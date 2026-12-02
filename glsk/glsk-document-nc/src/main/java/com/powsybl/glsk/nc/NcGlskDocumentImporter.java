@@ -105,8 +105,9 @@ public class NcGlskDocumentImporter extends AbstractGlskDocumentImporter impleme
     }
 
     /**
-     * Looks for a marker in the rest of an entry, without reading all of it in memory: it is read by blocks and the search
-     * stops as soon as the marker is found. At most {@code MAX_SIZE_ENTRY} bytes of the entry are read.
+     * Looks for a marker in the rest of an entry, without reading all of it in memory: it is read by blocks, in a buffer that
+     * is allocated once, and the search stops as soon as the marker is found. No more than {@code MAX_SIZE_ENTRY} bytes of the
+     * entry (the head included) are read.
      *
      * @param head   the part of the entry that was already read
      * @param entry  the rest of the entry
@@ -114,30 +115,29 @@ public class NcGlskDocumentImporter extends AbstractGlskDocumentImporter impleme
      */
     private static boolean contains(byte[] head, InputStream entry, String marker) throws IOException {
         byte[] pattern = marker.getBytes(StandardCharsets.US_ASCII);
-        // the end of the previous block is kept, as the marker may be split between two blocks
-        byte[] window = new byte[BLOCK_SIZE + pattern.length - 1];
-        int kept = 0;
-        byte[] block = head;
-        int length = head.length;
-        long total = head.length;
-        while (true) {
-            System.arraycopy(block, 0, window, kept, length);
-            if (indexOf(window, kept + length, pattern) >= 0) {
+        if (indexOf(head, head.length, pattern) >= 0) {
+            return true;
+        }
+        // The end of the previous block is kept at the start of the buffer, as the marker may be split between two blocks
+        int overlap = pattern.length - 1;
+        byte[] buffer = new byte[overlap + BLOCK_SIZE];
+        int kept = Math.min(overlap, head.length);
+        System.arraycopy(head, head.length - kept, buffer, 0, kept);
+        long remaining = (long) MAX_SIZE_ENTRY - head.length;
+        while (remaining > 0) {
+            int read = entry.read(buffer, kept, (int) Math.min(BLOCK_SIZE, remaining));
+            if (read < 0) {
+                return false;
+            }
+            remaining -= read;
+            int length = kept + read;
+            if (indexOf(buffer, length, pattern) >= 0) {
                 return true;
             }
-            int tail = Math.min(pattern.length - 1, kept + length);
-            System.arraycopy(window, kept + length - tail, window, 0, tail);
-            kept = tail;
-            if (total >= MAX_SIZE_ENTRY) {
-                return false;
-            }
-            block = entry.readNBytes(BLOCK_SIZE);
-            length = block.length;
-            if (length == 0) {
-                return false;
-            }
-            total += length;
+            kept = Math.min(overlap, length);
+            System.arraycopy(buffer, length - kept, buffer, 0, kept);
         }
+        return false;
     }
 
     private static int indexOf(byte[] data, int length, byte[] pattern) {
