@@ -160,4 +160,57 @@ class NcGlskDocumentImporterTest {
         }
         return bytes.toByteArray();
     }
+
+    /**
+     * The name of an entry of the archive is not used to read the profile: whatever it is, the profile is imported as with
+     * any other name, and the name cannot alter the queries.
+     */
+    @Test
+    void standardEntryNamesAreImported() throws IOException {
+        assertProfilesImported("RA_SIS.xml", "SIS_RA.xml");
+        assertProfilesImported("20290812T0000Z_1D_REE_RA_001.xml", "20290812T0000Z_1D_REE_SIS_001.xml");
+    }
+
+    @Test
+    void maliciousEntryNamesCannotAlterTheImport() throws IOException {
+        assertProfilesImported("foo> . SELECT * WHERE { ?s ?p ?o } .xml", "bar>\"} UNION { ?s ?p ?o } #.xml");
+        assertProfilesImported("a/../b.xml", "../../etc/passwd.xml");
+        assertProfilesImported("a b (1).xml", "c\\d.xml");
+    }
+
+    @Test
+    void entriesWithTheSameNameInDifferentFoldersAreBothImported() throws IOException {
+        assertProfilesImported("one/profile.xml", "two/profile.xml");
+    }
+
+    private static void assertProfilesImported(String raEntryName, String sisEntryName) throws IOException {
+        byte[] archive = zipEntries(raEntryName, testCaseFile("proportional-fr", RA_PROFILE), sisEntryName, testCaseFile("proportional-fr", "ProportionalFR_SIS.xml"));
+
+        assertTrue(new NcGlskDocumentImporter().canImport(new ByteArrayInputStream(archive)), "canImport with " + raEntryName);
+        NcGlskDocument document = NcGlskDocument.importGlsk(new ByteArrayInputStream(archive));
+        NcGlskDocument reference = NcGlskDocument.importGlsk(new ByteArrayInputStream(zipTestCase("proportional-fr")));
+        assertEquals(List.of(FR_BIDDING_ZONE_EIC), document.getZones(), "Import with " + raEntryName);
+        assertEquals(reference.getGlskPoints(FR_BIDDING_ZONE_EIC).size(), document.getGlskPoints(FR_BIDDING_ZONE_EIC).size());
+        assertEquals(reference.getInstantStart(), document.getInstantStart());
+        assertEquals(reference.getInstantEnd(), document.getInstantEnd());
+    }
+
+    private static byte[] testCaseFile(String testCase, String file) throws IOException {
+        try (InputStream stream = NcGlskDocumentImporterTest.class.getResourceAsStream("/profiles/" + testCase + "/" + file)) {
+            return Objects.requireNonNull(stream).readAllBytes();
+        }
+    }
+
+    private static byte[] zipEntries(String firstName, byte[] firstContent, String secondName, byte[] secondContent) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+            zip.putNextEntry(new ZipEntry(firstName));
+            zip.write(firstContent);
+            zip.closeEntry();
+            zip.putNextEntry(new ZipEntry(secondName));
+            zip.write(secondContent);
+            zip.closeEntry();
+        }
+        return bytes.toByteArray();
+    }
 }

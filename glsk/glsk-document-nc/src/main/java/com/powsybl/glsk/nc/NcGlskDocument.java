@@ -43,6 +43,8 @@ import java.util.zip.ZipInputStream;
 public final class NcGlskDocument implements GlskDocument {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NcGlskDocument.class);
+    // The suffix .xml is needed: the triple store guesses the format of the RDF from the name of the context
+    private static final String CONTEXT_NAME_FORMAT = "ncProfile%04d.xml";
 
     /**
      * GLSK points grouped by zone (EIC code)
@@ -111,7 +113,10 @@ public final class NcGlskDocument implements GlskDocument {
             while ((zipEntry = zis.getNextEntry()) != null && countEntries < maxNbEntries) {
                 countEntries++;
                 if (!zipEntry.isDirectory()) {
-                    loadZipEntry(zipEntry, zis, maxSizeEntry, keywordMap, tripleStore);
+                    // The name of the entry comes from the archive: it is never used to name the context of the file, as it
+                    // would end up in the queries (GRAPH <...>) and in the IRIs of the store.
+                    String context = String.format(CONTEXT_NAME_FORMAT, countEntries);
+                    loadZipEntry(zis, maxSizeEntry, context, keywordMap, tripleStore);
                 }
             }
         }
@@ -122,10 +127,13 @@ public final class NcGlskDocument implements GlskDocument {
     /**
      * Load individual ZIP entry into TripleStore. The keyword of the profile is read in its header, and the context of the
      * file (the name under which its triples are stored) is registered for this keyword.
+     *
+     * @param context name of the context of the file: it ends with {@code .xml}, as the triple store guesses the format of the
+     *                RDF from it
      */
-    private static void loadZipEntry(ZipEntry zipEntry,
-                                     ZipInputStream zipInputStream,
+    private static void loadZipEntry(ZipInputStream zipInputStream,
                                      int maxSizeEntry,
+                                     String context,
                                      Map<String, Set<String>> keywordMap,
                                      TripleStore tripleStore) throws IOException {
         int currentSizeEntry = 0;
@@ -152,14 +160,14 @@ public final class NcGlskDocument implements GlskDocument {
             Matcher matcher = NcGlskDocumentImporter.KEYWORD.matcher(header.toString(StandardCharsets.UTF_8));
             if (matcher.find()) {
                 keywordMap.computeIfAbsent(matcher.group(1).trim(), keyword -> new HashSet<>())
-                          .add("contexts:" + zipEntry.getName());
+                          .add("contexts:" + context);
             }
 
             // Read RDF from temporary file into TripleStore
             try (FileInputStream fileInputStream = new FileInputStream(tempFile)) {
                 // All the entries are read with the same base URL, so that an association of a profile (rdf:resource) to an object
                 // declared in another one (rdf:ID) is resolved: it is what links the bids of the SIS profile to the RA of the RA profile
-                tripleStore.read(fileInputStream, NcConstants.RDF_BASE_URL, zipEntry.getName());
+                tripleStore.read(fileInputStream, NcConstants.RDF_BASE_URL, context);
             }
         }
     }
