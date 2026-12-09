@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:nc="http://entsoe.eu/ns/nc#"
+         xmlns:md="http://iec.ch/TC57/61970-552/ModelDescription/1#"
+         xmlns:dcat="http://www.w3.org/ns/dcat#"
+         xmlns:cim="http://iec.ch/TC57/CIM100#"
+         xmlns:dcterms="http://purl.org/dc/terms/#">
+  <md:FullModel rdf:about="urn:uuid:d4f2b5e3-0000-4000-8000-000000000802">
+    <dcterms:creator>http://energy.referencedata.eu/EIC/10XES-REE------E</dcterms:creator>
+    <dcterms:conformsTo>http://entsoe.eu/ns/CIM/StateInstructionSchedule-EU/2.2</dcterms:conformsTo>
+    <dcat:startDate>2029-08-12T00:00:00Z</dcat:startDate>
+    <dcat:endDate>2029-08-13T00:00:00Z</dcat:endDate>
+    <dcat:keyword>SIS</dcat:keyword>
+  </md:FullModel>
+  <!-- Time points: 00:00 (p 100), an invalid time (p 200), 12:00 (p 300) -->
+  <nc:PowerBidSchedule rdf:ID="_pbs-iv-time-point">
+    <cim:IdentifiedObject.mRID>pbs-iv-time-point</cim:IdentifiedObject.mRID>
+    <nc:BaseTimeSeries.interpolationKind rdf:resource="http://entsoe.eu/ns/nc#TimeSeriesInterpolationKind.none"/>
+    <nc:PowerBidSchedule.direction rdf:resource="http://entsoe.eu/ns/nc#BidDirectionKind.up"/>
+    <nc:PowerBidSchedule.PowerRemedialAction rdf:resource="#_iv-time-point"/>
+  </nc:PowerBidSchedule>
+  <nc:PowerBidScheduleTimePoint rdf:ID="_tp-iv-time-point-0">
+    <nc:PowerBidScheduleTimePoint.PowerBidSchedule rdf:resource="#_pbs-iv-time-point"/>
+    <nc:PowerBidScheduleTimePoint.atTime>2029-08-12T00:00:00Z</nc:PowerBidScheduleTimePoint.atTime>
+    <nc:PowerBidScheduleTimePoint.price>1</nc:PowerBidScheduleTimePoint.price>
+    <nc:PowerBidScheduleTimePoint.p>100</nc:PowerBidScheduleTimePoint.p>
+  </nc:PowerBidScheduleTimePoint>
+  <nc:PowerBidScheduleTimePoint rdf:ID="_tp-iv-time-point-1">
+    <nc:PowerBidScheduleTimePoint.PowerBidSchedule rdf:resource="#_pbs-iv-time-point"/>
+    <nc:PowerBidScheduleTimePoint.atTime>not-a-date</nc:PowerBidScheduleTimePoint.atTime>
+    <nc:PowerBidScheduleTimePoint.price>2</nc:PowerBidScheduleTimePoint.price>
+    <nc:PowerBidScheduleTimePoint.p>200</nc:PowerBidScheduleTimePoint.p>
+  </nc:PowerBidScheduleTimePoint>
+  <nc:PowerBidScheduleTimePoint rdf:ID="_tp-iv-time-point-2">
+    <nc:PowerBidScheduleTimePoint.PowerBidSchedule rdf:resource="#_pbs-iv-time-point"/>
+    <nc:PowerBidScheduleTimePoint.atTime>2029-08-12T12:00:00Z</nc:PowerBidScheduleTimePoint.atTime>
+    <nc:PowerBidScheduleTimePoint.price>3</nc:PowerBidScheduleTimePoint.price>
+    <nc:PowerBidScheduleTimePoint.p>300</nc:PowerBidScheduleTimePoint.p>
+  </nc:PowerBidScheduleTimePoint>
+  <nc:GLSKSchedule rdf:ID="_glsk-iv-time-point">
+    <cim:IdentifiedObject.mRID>glsk-iv-time-point</cim:IdentifiedObject.mRID>
+    <nc:GLSKSchedule.GeneratingUnit rdf:resource="#_unit-a"/>
+  </nc:GLSKSchedule>
+  <nc:ParticipationFactorTimePoint rdf:ID="_pf-iv-time-point">
+    <nc:ParticipationFactorTimePoint.GLSKSchedule rdf:resource="#_glsk-iv-time-point"/>
+    <nc:ParticipationFactorTimePoint.atTime>2029-08-12T00:00:00Z</nc:ParticipationFactorTimePoint.atTime>
+    <nc:ParticipationFactorTimePoint.participationFactor>1</nc:ParticipationFactorTimePoint.participationFactor>
+  </nc:ParticipationFactorTimePoint>
+  <nc:GLSKBidActionDistribution rdf:ID="_dist-iv-time-point">
+    <nc:GLSKBidActionDistribution.PowerBidSchedule rdf:resource="#_pbs-iv-time-point"/>
+    <nc:GLSKBidActionDistribution.GLSKSchedule rdf:resource="#_glsk-iv-time-point"/>
+  </nc:GLSKBidActionDistribution>
+  <!-- Time points: 00:00 with an invalid price, 12:00 (p 200) -->
+  <nc:PowerBidSchedule rdf:ID="_pbs-iv-price">
+    <cim:IdentifiedObject.mRID>pbs-iv-price</cim:IdentifiedObject.mRID>
+    <nc:BaseTimeSeries.interpolationKind rdf:resource="http://entsoe.eu/ns/nc#TimeSeriesInterpolationKind.none"/>
+    <nc:PowerBidSchedule.direction rdf:resource="http://entsoe.eu/ns/nc#BidDirectionKind.up"/>
+    <nc:PowerBidSchedule.PowerRemedialAction rdf:resource="#_iv-price"/>
+  </nc:PowerBidSchedule>
+  <nc:PowerBidScheduleTimePoint rdf:ID="_tp-iv-price-0">
+    <nc:PowerBidScheduleTimePoint.PowerBidSchedule rdf:resource="#_pbs-iv-price"/>
+    <nc:PowerBidScheduleTimePoint.atTime>2029-08-12T00:00:00Z</nc:PowerBidScheduleTimePoint.atTime>
+    <nc:PowerBidScheduleTimePoint.price>abc</nc:PowerBidScheduleTimePoint.price>
+    <nc:PowerBidScheduleTimePoint.p>100</nc:PowerBidScheduleTimePoint.p>
+  </nc:PowerBidScheduleTimePoint>
+  <nc:PowerBidScheduleTimePoint rdf:ID="_tp-iv-price-1">
+    <nc:PowerBidScheduleTimePoint.PowerBidSchedule rdf:resource="#_pbs-iv-price"/>
+    <nc:PowerBidScheduleTimePoint.atTime>2029-08-12T12:00:00Z</nc:PowerBidScheduleTimePoint.atTime>
+    <nc:PowerBidScheduleTimePoint.price>5</nc:PowerBidScheduleTimePoint.price>
+    <nc:PowerBidScheduleTimePoint.p>200</nc:PowerBidScheduleTimePoint.p>
+  </nc:PowerBidScheduleTimePoint>
+  <nc:GLSKSchedule rdf:ID="_glsk-iv-price">
+    <cim:IdentifiedObject.mRID>glsk-iv-price</cim:IdentifiedObject.mRID>
+    <nc:GLSKSchedule.GeneratingUnit rdf:resource="#_unit-a"/>
+  </nc:GLSKSchedule>
+  <nc:ParticipationFactorTimePoint rdf:ID="_pf-iv-price">
+    <nc:ParticipationFactorTimePoint.GLSKSchedule rdf:resource="#_glsk-iv-price"/>
+    <nc:ParticipationFactorTimePoint.atTime>2029-08-12T00:00:00Z</nc:ParticipationFactorTimePoint.atTime>
+    <nc:ParticipationFactorTimePoint.participationFactor>1</nc:ParticipationFactorTimePoint.participationFactor>
+  </nc:ParticipationFactorTimePoint>
+  <nc:GLSKBidActionDistribution rdf:ID="_dist-iv-price">
+    <nc:GLSKBidActionDistribution.PowerBidSchedule rdf:resource="#_pbs-iv-price"/>
+    <nc:GLSKBidActionDistribution.GLSKSchedule rdf:resource="#_glsk-iv-price"/>
+  </nc:GLSKBidActionDistribution>
+  <!-- Time points: 00:00 (p 100), 12:00 with an invalid power -->
+  <nc:PowerBidSchedule rdf:ID="_pbs-iv-power">
+    <cim:IdentifiedObject.mRID>pbs-iv-power</cim:IdentifiedObject.mRID>
+    <nc:BaseTimeSeries.interpolationKind rdf:resource="http://entsoe.eu/ns/nc#TimeSeriesInterpolationKind.none"/>
+    <nc:PowerBidSchedule.direction rdf:resource="http://entsoe.eu/ns/nc#BidDirectionKind.up"/>
+    <nc:PowerBidSchedule.PowerRemedialAction rdf:resource="#_iv-power"/>
+  </nc:PowerBidSchedule>
+  <nc:PowerBidScheduleTimePoint rdf:ID="_tp-iv-power-0">
+    <nc:PowerBidScheduleTimePoint.PowerBidSchedule rdf:resource="#_pbs-iv-power"/>
+    <nc:PowerBidScheduleTimePoint.atTime>2029-08-12T00:00:00Z</nc:PowerBidScheduleTimePoint.atTime>
+    <nc:PowerBidScheduleTimePoint.price>1</nc:PowerBidScheduleTimePoint.price>
+    <nc:PowerBidScheduleTimePoint.p>100</nc:PowerBidScheduleTimePoint.p>
+  </nc:PowerBidScheduleTimePoint>
+  <nc:PowerBidScheduleTimePoint rdf:ID="_tp-iv-power-1">
+    <nc:PowerBidScheduleTimePoint.PowerBidSchedule rdf:resource="#_pbs-iv-power"/>
+    <nc:PowerBidScheduleTimePoint.atTime>2029-08-12T12:00:00Z</nc:PowerBidScheduleTimePoint.atTime>
+    <nc:PowerBidScheduleTimePoint.price>5</nc:PowerBidScheduleTimePoint.price>
+    <nc:PowerBidScheduleTimePoint.p>NaN</nc:PowerBidScheduleTimePoint.p>
+  </nc:PowerBidScheduleTimePoint>
+  <nc:GLSKSchedule rdf:ID="_glsk-iv-power">
+    <cim:IdentifiedObject.mRID>glsk-iv-power</cim:IdentifiedObject.mRID>
+    <nc:GLSKSchedule.GeneratingUnit rdf:resource="#_unit-a"/>
+  </nc:GLSKSchedule>
+  <nc:ParticipationFactorTimePoint rdf:ID="_pf-iv-power">
+    <nc:ParticipationFactorTimePoint.GLSKSchedule rdf:resource="#_glsk-iv-power"/>
+    <nc:ParticipationFactorTimePoint.atTime>2029-08-12T00:00:00Z</nc:ParticipationFactorTimePoint.atTime>
+    <nc:ParticipationFactorTimePoint.participationFactor>1</nc:ParticipationFactorTimePoint.participationFactor>
+  </nc:ParticipationFactorTimePoint>
+  <nc:GLSKBidActionDistribution rdf:ID="_dist-iv-power">
+    <nc:GLSKBidActionDistribution.PowerBidSchedule rdf:resource="#_pbs-iv-power"/>
+    <nc:GLSKBidActionDistribution.GLSKSchedule rdf:resource="#_glsk-iv-power"/>
+  </nc:GLSKBidActionDistribution>
+  <!-- A time point (p 100) and a participation factor that is not a number -->
+  <nc:PowerBidSchedule rdf:ID="_pbs-iv-factor">
+    <cim:IdentifiedObject.mRID>pbs-iv-factor</cim:IdentifiedObject.mRID>
+    <nc:BaseTimeSeries.interpolationKind rdf:resource="http://entsoe.eu/ns/nc#TimeSeriesInterpolationKind.none"/>
+    <nc:PowerBidSchedule.direction rdf:resource="http://entsoe.eu/ns/nc#BidDirectionKind.up"/>
+    <nc:PowerBidSchedule.PowerRemedialAction rdf:resource="#_iv-factor"/>
+  </nc:PowerBidSchedule>
+  <nc:PowerBidScheduleTimePoint rdf:ID="_tp-iv-factor-0">
+    <nc:PowerBidScheduleTimePoint.PowerBidSchedule rdf:resource="#_pbs-iv-factor"/>
+    <nc:PowerBidScheduleTimePoint.atTime>2029-08-12T00:00:00Z</nc:PowerBidScheduleTimePoint.atTime>
+    <nc:PowerBidScheduleTimePoint.price>1</nc:PowerBidScheduleTimePoint.price>
+    <nc:PowerBidScheduleTimePoint.p>100</nc:PowerBidScheduleTimePoint.p>
+  </nc:PowerBidScheduleTimePoint>
+  <nc:GLSKSchedule rdf:ID="_glsk-iv-factor">
+    <cim:IdentifiedObject.mRID>glsk-iv-factor</cim:IdentifiedObject.mRID>
+    <nc:GLSKSchedule.GeneratingUnit rdf:resource="#_unit-a"/>
+  </nc:GLSKSchedule>
+  <nc:ParticipationFactorTimePoint rdf:ID="_pf-iv-factor">
+    <nc:ParticipationFactorTimePoint.GLSKSchedule rdf:resource="#_glsk-iv-factor"/>
+    <nc:ParticipationFactorTimePoint.atTime>2029-08-12T00:00:00Z</nc:ParticipationFactorTimePoint.atTime>
+    <nc:ParticipationFactorTimePoint.participationFactor>one</nc:ParticipationFactorTimePoint.participationFactor>
+  </nc:ParticipationFactorTimePoint>
+  <nc:GLSKBidActionDistribution rdf:ID="_dist-iv-factor">
+    <nc:GLSKBidActionDistribution.PowerBidSchedule rdf:resource="#_pbs-iv-factor"/>
+    <nc:GLSKBidActionDistribution.GLSKSchedule rdf:resource="#_glsk-iv-factor"/>
+  </nc:GLSKBidActionDistribution>
+  <!-- An availability schedule with a single time point with an invalid time -->
+  <nc:GenericAvailableSchedule rdf:ID="_sched-iv-availability">
+    <cim:IdentifiedObject.mRID>sched-iv-availability</cim:IdentifiedObject.mRID>
+    <nc:BaseTimeSeries.interpolationKind rdf:resource="http://entsoe.eu/ns/nc#TimeSeriesInterpolationKind.next"/>
+    <nc:GenericAvailableSchedule.RemedialAction rdf:resource="#_iv-availability"/>
+  </nc:GenericAvailableSchedule>
+  <nc:AvailabilityTimePoint rdf:ID="_avtp-iv-availability-0">
+    <nc:AvailabilityTimePoint.GenericAvailableSchedule rdf:resource="#_sched-iv-availability"/>
+    <nc:AvailabilityTimePoint.atTime>2029-08-32T06:00:00Z</nc:AvailabilityTimePoint.atTime>
+    <nc:AvailabilityTimePoint.available>false</nc:AvailabilityTimePoint.available>
+  </nc:AvailabilityTimePoint>
+</rdf:RDF>
