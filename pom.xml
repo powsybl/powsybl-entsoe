@@ -59,7 +59,7 @@
     <properties>
         <java.version>21</java.version>
         <powsyblcore.version>7.5.0</powsyblcore.version>
-        <powsybl-network-analysis.version>2.5.0-SNAPSHOT</powsybl-network-analysis.version>
+        <powsybl-network-analysis.version>3.0.0</powsybl-network-analysis.version>
         <sonar.coverage.jacoco.xmlReportPaths>
             ../distribution-entsoe/target/site/jacoco-aggregate/jacoco.xml,
             ../../distribution-entsoe/target/site/jacoco-aggregate/jacoco.xml,
