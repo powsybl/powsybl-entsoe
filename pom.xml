@@ -58,8 +58,8 @@
 
     <properties>
         <java.version>21</java.version>
-        <powsyblcore.version>7.4.0</powsyblcore.version>
-        <powsyblopenloadflow.version>2.4.0</powsyblopenloadflow.version>
+        <powsyblcore.version>7.5.0</powsyblcore.version>
+        <powsybl-network-analysis.version>3.0.0</powsybl-network-analysis.version>
         <sonar.coverage.jacoco.xmlReportPaths>
             ../distribution-entsoe/target/site/jacoco-aggregate/jacoco.xml,
             ../../distribution-entsoe/target/site/jacoco-aggregate/jacoco.xml,
@@ -120,8 +120,10 @@
 
             <dependency>
                 <groupId>com.powsybl</groupId>
-                <artifactId>powsybl-open-loadflow</artifactId>
-                <version>${powsyblopenloadflow.version}</version>
+                <artifactId>powsybl-network-analysis</artifactId>
+                <version>${powsybl-network-analysis.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
             </dependency>
 
             <dependency>
