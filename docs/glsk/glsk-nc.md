@@ -17,6 +17,19 @@ The strategy alone decides which GLSK is built. The shift method is expected to 
 is not a condition: a remedial action with another shift method, or none, is imported all the same according to its
 strategy, and a warning is logged.
 
+## Scope: the SWE process
+
+This importer was developed for the countertrade remedial actions of the SWE region, and only covers what this process needs.
+The following points are the ones to review to make it a more generic importer of NC profiles:
+
+- **GLSK strategies**: only `explicitSchedule` and `proportionalForGenerator` are supported.
+- **Merit order**: the bids are ranked by `price`, and the participation factor does not change their order.
+- **Bid directions**: only `up` and `down` are supported, not `upAndDown` nor `stable`.
+- **Resources**: a bid must be bound to exactly one resource, and loads are not supported.
+- **Interpolation**: only `none` and `next` are supported for the bids, and only `next` for the availability schedules.
+
+The behaviour in each of these cases is described in the sections below.
+
 ## Archive and profiles
 
 The archive is a ZIP file with one file per profile. The importer recognises the profile of a file by the `dcat:keyword`
@@ -159,7 +172,8 @@ established from the three profiles; the last one in this list prevails:
    `AvailabilityTimePoint`s (`atTime` and `available`), within the validity window of the profile. Only the interpolation `next`
    is supported (a missing kind is read as `next`); a schedule of another kind is ignored. After the last time point there is no value,
    and the RA profile applies.
-3. **SSI profile**: `RemedialAction.available`, over the validity window of the profile.
+3. **SSI profile**: `RemedialAction.available`, over the validity window of the profile. If several SSI profiles are valid at
+   the same instant, the one whose validity window starts the latest prevails.
 
 A remedial action that is not available during its validity window is ignored, with a warning.
 

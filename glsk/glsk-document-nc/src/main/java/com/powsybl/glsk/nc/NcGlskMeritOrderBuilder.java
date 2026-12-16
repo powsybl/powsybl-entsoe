@@ -72,16 +72,16 @@ final class NcGlskMeritOrderBuilder {
         // Each time point and each gap between two of them is evaluated on its own (see NcTimeSegments), and the consecutive
         // segments with the same steps are merged
         List<Segment> merged = new ArrayList<>();
-        for (Interval segment : NcTimeSegments.of(boundaries)) {
-            List<Step> steps = stepsAt(supportedBids, availability, segment.getStart());
+        for (Interval interval : NcTimeSegments.of(boundaries)) {
+            List<Step> steps = stepsAt(supportedBids, availability, interval.getStart());
             if (steps.isEmpty()) {
                 continue;
             }
             Segment last = merged.isEmpty() ? null : merged.getLast();
-            if (last != null && last.interval().isConnected(segment) && last.steps().equals(steps)) {
-                merged.set(merged.size() - 1, new Segment(last.interval().span(segment), steps));
+            if (last != null && last.interval().isConnected(interval) && last.steps().equals(steps)) {
+                merged.set(merged.size() - 1, new Segment(last.interval().span(interval), steps));
             } else {
-                merged.add(new Segment(segment, steps));
+                merged.add(new Segment(interval, steps));
             }
         }
         return merged.stream().map(segment -> createPoint(remedialAction.biddingZone(), segment.interval(), segment.steps())).toList();
@@ -135,7 +135,8 @@ final class NcGlskMeritOrderBuilder {
      * @return the interpolation kind of a bid, or empty if it is missing or not supported (only none and next are)
      */
     private static Optional<TimeSeriesInterpolationKind> interpolation(PowerBidScheduleData bid) {
-        return Optional.ofNullable(bid.interpolationKind()).filter(kind -> kind != TimeSeriesInterpolationKind.LINEAR);
+        return Optional.ofNullable(bid.interpolationKind())
+            .filter(kind -> kind == TimeSeriesInterpolationKind.NONE || kind == TimeSeriesInterpolationKind.NEXT);
     }
 
     private static boolean isIncomplete(PriceAndPower priceAndPower) {

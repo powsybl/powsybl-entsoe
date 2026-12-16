@@ -29,7 +29,8 @@ import java.util.stream.Collectors;
  *     <li>the SIS profile: the time points of its availability schedules, and only within the validity window of the profile
  *     they belong to. With the interpolation next, the value at an instant is the one of the first time point at or after it, and
  *     there is none after the last one (the RA profile applies);</li>
- *     <li>the SSI profile: {@code available}, valid over the validity window of the profile.</li>
+ *     <li>the SSI profile: {@code available}, valid over the validity window of the profile. If the windows of several SSI
+ *     profiles contain the instant, the one that starts the latest prevails.</li>
  * </ol>
  *
  * @author Víctor Cardozo {@literal <victor.cardozo at artelys.com>}
@@ -80,14 +81,15 @@ final class NcRemedialActionAvailability {
      */
     boolean isAvailable(Instant instant) {
         Optional<SsiAvailability> ssiAvailability = ssiAvailabilities.stream()
-            .filter(value -> value.validity().contains(instant))
-            .max(Comparator.comparing(value -> value.validity().getStart()));
+            .filter(ssiValidity -> ssiValidity.validityInterval().contains(instant))
+            // If several SSI profiles are valid at this instant, the one that starts the latest prevails
+            .max(Comparator.comparing(ssiValidity -> ssiValidity.validityInterval().getStart()));
         if (ssiAvailability.isPresent()) {
             return ssiAvailability.get().available();
         }
         // If several time points share the same time, the first one is kept
         NavigableMap<Instant, Boolean> inWindow = availabilityTimePoints.stream()
-            .filter(timePoint -> timePoint.validity().contains(instant))
+            .filter(timePoint -> timePoint.validityInterval().contains(instant))
             .collect(Collectors.toMap(AvailabilityTimePoint::atTime, AvailabilityTimePoint::available, (first, second) -> first, TreeMap::new));
         return Optional.ofNullable(AVAILABILITY_INTERPOLATION.timePointAt(inWindow, instant))
             .map(Map.Entry::getValue)
@@ -100,13 +102,13 @@ final class NcRemedialActionAvailability {
     NavigableSet<Instant> changeInstants() {
         NavigableSet<Instant> instants = new TreeSet<>();
         ssiAvailabilities.forEach(value -> {
-            instants.add(value.validity().getStart());
-            instants.add(value.validity().getEnd());
+            instants.add(value.validityInterval().getStart());
+            instants.add(value.validityInterval().getEnd());
         });
         availabilityTimePoints.forEach(timePoint -> {
             instants.add(timePoint.atTime());
-            instants.add(timePoint.validity().getStart());
-            instants.add(timePoint.validity().getEnd());
+            instants.add(timePoint.validityInterval().getStart());
+            instants.add(timePoint.validityInterval().getEnd());
         });
         return instants;
     }
@@ -142,12 +144,12 @@ final class NcRemedialActionAvailability {
     /**
      * The {@code AvailabilityTimePoint} of the SIS profile, with the validity window of its profile.
      */
-    private record AvailabilityTimePoint(Instant atTime, boolean available, Interval validity) {
+    private record AvailabilityTimePoint(Instant atTime, boolean available, Interval validityInterval) {
     }
 
     /**
      * The {@code RemedialAction.available} of the SSI profile, with the validity window of the profile.
      */
-    private record SsiAvailability(boolean available, Interval validity) {
+    private record SsiAvailability(boolean available, Interval validityInterval) {
     }
 }
