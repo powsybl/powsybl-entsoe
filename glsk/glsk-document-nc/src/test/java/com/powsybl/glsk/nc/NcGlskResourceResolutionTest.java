@@ -12,9 +12,9 @@ import com.powsybl.iidm.network.Network;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.List;
 
-import static com.powsybl.glsk.nc.NcGlskTestUtil.INSTANT;
 import static com.powsybl.glsk.nc.NcGlskTestUtil.importTestCase;
 import static com.powsybl.glsk.nc.NcGlskTestUtil.twoGeneratorsNetwork;
 import static com.powsybl.glsk.nc.NcGlskTestUtil.zone;
@@ -32,6 +32,8 @@ class NcGlskResourceResolutionTest {
 
     private static final String GENERATING_UNIT_PROPERTY = "CGMES.GeneratingUnit";
     private static final double EPSILON = 1e-6;
+    // The bids have the interpolation none and a single time point, at 00:00: the GLSK is only found at that instant
+    private static final Instant TIME_POINT = Instant.parse("2029-08-12T00:00:00Z");
 
     private static NcGlskDocument document;
 
@@ -44,7 +46,7 @@ class NcGlskResourceResolutionTest {
      * @return the scalable of the merit order of a remedial action of the test case, for the network
      */
     private static Scalable scalable(Network network, String remedialAction) {
-        return document.getZonalScalable(network, INSTANT).getData(zone(remedialAction));
+        return document.getZonalScalable(network, TIME_POINT).getData(zone(remedialAction));
     }
 
     /**
@@ -146,8 +148,8 @@ class NcGlskResourceResolutionTest {
         String zone = zone("rs-all-ways");
 
         assertEquals(List.of("GEN"), injectionIds(document.getZonalScalable(network).getData(zone), network));
-        assertEquals(List.of("GEN"), injectionIds(document.getZonalScalable(network, INSTANT).getData(zone), network));
-        assertEquals(List.of("GEN"), injectionIds(document.getZonalScalableChronology(network).selectInstant(INSTANT).getData(zone), network));
+        assertEquals(List.of("GEN"), injectionIds(document.getZonalScalable(network, TIME_POINT).getData(zone), network));
+        assertEquals(List.of("GEN"), injectionIds(document.getZonalScalableChronology(network).selectInstant(TIME_POINT).getData(zone), network));
     }
 
     @Test
@@ -157,7 +159,7 @@ class NcGlskResourceResolutionTest {
         Network network = twoGeneratorsNetwork();
         NcGlskDocument resourceClasses = importTestCase("merit-order-resource-classes");
 
-        Scalable scalable = resourceClasses.getZonalScalable(network, INSTANT).getData(zone("resource-classes"));
+        Scalable scalable = resourceClasses.getZonalScalable(network, TIME_POINT).getData(zone("resource-classes"));
 
         assertEquals(List.of("GEN", "GEN2"), injectionIds(scalable, network));
     }

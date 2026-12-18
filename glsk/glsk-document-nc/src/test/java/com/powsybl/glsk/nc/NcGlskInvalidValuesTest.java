@@ -18,6 +18,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import static com.powsybl.glsk.nc.NcGlskTestUtil.importTestCase;
+import static com.powsybl.glsk.nc.NcGlskTestUtil.justAfter;
 import static com.powsybl.glsk.nc.NcGlskTestUtil.warningsLoggedBy;
 import static com.powsybl.glsk.nc.NcGlskTestUtil.zone;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -74,26 +75,27 @@ class NcGlskInvalidValuesTest {
 
     @Test
     void aTimePointWithAnInvalidTimeIsIgnored() {
-        assertEquals(List.of(period(DAY_START, NOON), period(NOON, DAY_END)), periods("iv-time-point"));
+        // The bids have the interpolation none: each time point is only in force at its exact time
+        assertEquals(List.of(period(DAY_START, justAfter(DAY_START)), period(NOON, justAfter(NOON))), periods("iv-time-point"));
         assertWarned("Invalid value for property");
     }
 
     @Test
     void aTimePointWithAnInvalidPriceIsIgnored() {
         // The price is required: the time point of 00:00 is not used
-        assertEquals(List.of(period(NOON, DAY_END)), periods("iv-price"));
+        assertEquals(List.of(period(NOON, justAfter(NOON))), periods("iv-price"));
         assertWarned("Invalid value for property");
     }
 
     @Test
     void aTimePointWithAnInvalidPowerIsIgnored() {
         // NaN is not a power either (it is a valid double, so it is not reported)
-        assertEquals(List.of(period(DAY_START, NOON)), periods("iv-power"));
+        assertEquals(List.of(period(DAY_START, justAfter(DAY_START))), periods("iv-power"));
     }
 
     @Test
     void anInvalidParticipationFactorIsIgnoredAndTheBidIsKept() {
-        assertEquals(List.of(period(DAY_START, DAY_END)), periods("iv-factor"));
+        assertEquals(List.of(period(DAY_START, justAfter(DAY_START))), periods("iv-factor"));
         assertWarned("Invalid value for property");
     }
 

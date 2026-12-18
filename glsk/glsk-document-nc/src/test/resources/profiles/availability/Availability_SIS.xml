@@ -73,6 +73,18 @@
     <nc:PowerBidScheduleTimePoint.price>1</nc:PowerBidScheduleTimePoint.price>
     <nc:PowerBidScheduleTimePoint.p>100</nc:PowerBidScheduleTimePoint.p>
   </nc:PowerBidScheduleTimePoint>
+  <nc:PowerBidScheduleTimePoint rdf:ID="_tp-av-explicit-ssi-false-1-at-1200">
+    <nc:PowerBidScheduleTimePoint.PowerBidSchedule rdf:resource="#_pbs-av-explicit-ssi-false-1"/>
+    <nc:PowerBidScheduleTimePoint.atTime>2029-08-12T12:00:00Z</nc:PowerBidScheduleTimePoint.atTime>
+    <nc:PowerBidScheduleTimePoint.price>1</nc:PowerBidScheduleTimePoint.price>
+    <nc:PowerBidScheduleTimePoint.p>100</nc:PowerBidScheduleTimePoint.p>
+  </nc:PowerBidScheduleTimePoint>
+  <nc:PowerBidScheduleTimePoint rdf:ID="_tp-av-explicit-ssi-false-1-at-1800">
+    <nc:PowerBidScheduleTimePoint.PowerBidSchedule rdf:resource="#_pbs-av-explicit-ssi-false-1"/>
+    <nc:PowerBidScheduleTimePoint.atTime>2029-08-12T18:00:00Z</nc:PowerBidScheduleTimePoint.atTime>
+    <nc:PowerBidScheduleTimePoint.price>1</nc:PowerBidScheduleTimePoint.price>
+    <nc:PowerBidScheduleTimePoint.p>100</nc:PowerBidScheduleTimePoint.p>
+  </nc:PowerBidScheduleTimePoint>
   <nc:GLSKSchedule rdf:ID="_glsk-av-explicit-ssi-false-1">
     <cim:IdentifiedObject.mRID>glsk-av-explicit-ssi-false-1</cim:IdentifiedObject.mRID>
     <nc:GLSKSchedule.GeneratingUnit rdf:resource="#_unit-a"/>

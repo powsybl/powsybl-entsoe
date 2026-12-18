@@ -12,7 +12,7 @@
     <dcat:endDate>2029-08-12T18:00:00Z</dcat:endDate>
     <dcat:keyword>SIS</dcat:keyword>
   </md:FullModel>
-  <!-- The SIS profile is valid from 06:00 to 18:00 only: the merit order is limited to it, although the time point starts at midnight -->
+  <!-- The SIS profile is valid from 06:00 to 18:00 only: of the time points of 00:00, 06:00 and 18:00, only the one of 06:00 is within it (the end is excluded) -->
   <nc:PowerBidSchedule rdf:ID="_pbs-ra-sis-window-a">
     <cim:IdentifiedObject.mRID>pbs-ra-sis-window-a</cim:IdentifiedObject.mRID>
     <nc:PowerBidSchedule.direction rdf:resource="http://entsoe.eu/ns/nc#BidDirectionKind.up"/>
@@ -22,6 +22,18 @@
   <nc:PowerBidScheduleTimePoint rdf:ID="_tp-ra-sis-window-a-0">
     <nc:PowerBidScheduleTimePoint.PowerBidSchedule rdf:resource="#_pbs-ra-sis-window-a"/>
     <nc:PowerBidScheduleTimePoint.atTime>2029-08-12T00:00:00Z</nc:PowerBidScheduleTimePoint.atTime>
+    <nc:PowerBidScheduleTimePoint.price>30</nc:PowerBidScheduleTimePoint.price>
+    <nc:PowerBidScheduleTimePoint.p>100</nc:PowerBidScheduleTimePoint.p>
+  </nc:PowerBidScheduleTimePoint>
+  <nc:PowerBidScheduleTimePoint rdf:ID="_tp-ra-sis-window-a-0-at-0600">
+    <nc:PowerBidScheduleTimePoint.PowerBidSchedule rdf:resource="#_pbs-ra-sis-window-a"/>
+    <nc:PowerBidScheduleTimePoint.atTime>2029-08-12T06:00:00Z</nc:PowerBidScheduleTimePoint.atTime>
+    <nc:PowerBidScheduleTimePoint.price>30</nc:PowerBidScheduleTimePoint.price>
+    <nc:PowerBidScheduleTimePoint.p>100</nc:PowerBidScheduleTimePoint.p>
+  </nc:PowerBidScheduleTimePoint>
+  <nc:PowerBidScheduleTimePoint rdf:ID="_tp-ra-sis-window-a-0-at-1800">
+    <nc:PowerBidScheduleTimePoint.PowerBidSchedule rdf:resource="#_pbs-ra-sis-window-a"/>
+    <nc:PowerBidScheduleTimePoint.atTime>2029-08-12T18:00:00Z</nc:PowerBidScheduleTimePoint.atTime>
     <nc:PowerBidScheduleTimePoint.price>30</nc:PowerBidScheduleTimePoint.price>
     <nc:PowerBidScheduleTimePoint.p>100</nc:PowerBidScheduleTimePoint.p>
   </nc:PowerBidScheduleTimePoint>

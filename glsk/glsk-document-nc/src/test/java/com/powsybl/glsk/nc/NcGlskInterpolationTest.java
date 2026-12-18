@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Tests of the interpolation of the time series of the SIS profile. The availability schedules only support the kind next
  * (the value at an instant is the one of the first time point at or after it, and there is none after the last time point):
  * a missing kind is read as next, and none and linear are ignored with a warning. The power bid schedules support none (the
- * value of a time point holds until the next one) and next (the same rule as the availability schedules): a bid without
+ * value of a time point only holds at its exact time) and next (the same rule as the availability schedules): a bid without
  * kind and one with linear are ignored with a warning. The profiles are in the test case interpolation, valid on
  * 12 August 2029.
  *
@@ -120,8 +120,8 @@ class NcGlskInterpolationTest {
     }
 
     @Test
-    void bidWithNoInterpolationHoldsUntilTheNextTimePoint() {
-        assertEquals(List.of(period(DAY_START, t(12)), period(t(12), DAY_END)), periods("ip-bid-none"));
+    void bidWithNoInterpolationIsOnlyInForceAtItsTimePoints() {
+        assertEquals(List.of(period(DAY_START, justAfter(DAY_START)), period(t(12), justAfter(t(12)))), periods("ip-bid-none"));
         List<GlskPoint> points = points("ip-bid-none");
         assertEquals(100., power(points.get(0)));
         assertEquals(200., power(points.get(1)));
@@ -146,13 +146,12 @@ class NcGlskInterpolationTest {
 
     @Test
     void bidsWithBothInterpolationsFollowEachOneOnItsOwn() {
-        // A bid with none (from 06:00) and a bid with next (up to 12:00, included) in the same remedial action: the next one is
-        // alone before 06:00, both are in force from 06:00 to 12:00 (included), and the none one is alone after 12:00
-        assertEquals(List.of(period(DAY_START, t(6)), period(t(6), justAfter(t(12))), period(justAfter(t(12)), DAY_END)), periods("ip-bid-mixed"));
+        // A bid with none (at 06:00 only) and a bid with next (up to 12:00, included) in the same remedial action: the next one
+        // is alone before and after 06:00, both are in force at 06:00, and nothing is in force after 12:00
+        assertEquals(List.of(period(DAY_START, t(6)), period(t(6), justAfter(t(6))), period(justAfter(t(6)), justAfter(t(12)))), periods("ip-bid-mixed"));
         List<GlskPoint> points = points("ip-bid-mixed");
         assertEquals(List.of(1, 2, 1), points.stream().map(point -> point.getGlskShiftKeys().size()).toList());
-        assertTrue(points.get(1).containsInstant(Instant.parse(t(12))));
-        assertTrue(points.get(2).containsInstant(Instant.parse(justAfter(t(12)))));
+        assertTrue(points.get(2).containsInstant(Instant.parse(t(12))));
     }
 
     @Test
@@ -162,8 +161,8 @@ class NcGlskInterpolationTest {
     }
 
     @Test
-    void bidWithNoInterpolationIsNotInForceBeforeItsFirstTimePoint() {
-        assertEquals(List.of(period(t(6), DAY_END)), periods("ip-bid-none-single"));
+    void bidWithNoInterpolationIsNotInForceBeforeNorAfterItsTimePoint() {
+        assertEquals(List.of(period(t(6), justAfter(t(6)))), periods("ip-bid-none-single"));
     }
 
     @Test

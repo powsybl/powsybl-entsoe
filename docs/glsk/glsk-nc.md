@@ -142,7 +142,7 @@ The `interpolationKind` of a bid (`BaseTimeSeries.interpolationKind`) tells whic
 
 | `interpolationKind` | Time point in force at *t*                                                            |
 |---------------------|----------------------------------------------------------------------------------------|
-| `none`              | The most recent one at or before *t*. None before the first time point                 |
+| `none`              | The one whose time is exactly *t*. None at any other instant                           |
 | `next`              | The first one at or after *t*. None after the last time point                          |
 
 The `interpolationKind` is mandatory: a bid without it is ignored. `linear` is not supported either: the bid is ignored.
@@ -152,6 +152,11 @@ is no value after the last time point. For example, with time points at 00:30, 0
 from just after 00:30 up to 04:30, and nothing applies after 10:30. As the periods of a GLSK exclude their end, the period of
 such a value ends one nanosecond after its time point (the resolution of an `Instant`), so that the time of the time point
 itself is included.
+
+With `none`, no interpolation is applied: a time point only has a value at its exact time. For example, with time points at
+00:30, 04:30 and 10:30, the bid is in force at 00:30, at 04:30 and at 10:30, and at no other instant. The GLSK of such a value
+is valid during one nanosecond, from the time of the time point. A GLSK is then only found when the instant it is used for is
+exactly the time of a time point: for any other instant, the zone has no GLSK and a warning is logged.
 
 This applies to the bids. The availability schedules only support `next` (see Availability below).
 

@@ -17,7 +17,8 @@ import java.util.Optional;
  * TimeSeriesInterpolationKind enumeration of the NC profiles: the interpolation of the values between two time points of
  * a time series. {@link #LINEAR} is not supported.
  * <ul>
- *     <li>{@code none}: no interpolation, the value of a time point holds from its time until the next time point;</li>
+ *     <li>{@code none}: no interpolation, the value of a time point only holds at its exact time, and there is no value
+ *     between two time points, nor before the first one or after the last one;</li>
  *     <li>{@code next}: the value between two time points is the value of the next one, so the value of a time point holds
  *     back from the previous time point (excluded) up to its own time (included). After the last time point there is no value.</li>
  * </ul>
@@ -56,15 +57,14 @@ enum TimeSeriesInterpolationKind {
     }
 
     /**
-     * @return the time point in force at an instant, or {@code null} if there is none: with {@code none} the latest one at
-     * or before the instant (none before the first time point); with {@code next} the first one at or after the instant
-     * (none after the last time point)
+     * @return the time point in force at an instant, or {@code null} if there is none: with {@code none} the one whose time
+     * is exactly the instant; with {@code next} the first one at or after the instant (none after the last time point)
      * @throws UnsupportedOperationException with {@code linear}, which is not supported
      */
     <T> Map.Entry<Instant, T> timePointAt(NavigableMap<Instant, T> timePoints, Instant instant) {
         return switch (this) {
             case NEXT -> timePoints.ceilingEntry(instant);
-            case NONE -> timePoints.floorEntry(instant);
+            case NONE -> timePoints.containsKey(instant) ? timePoints.floorEntry(instant) : null;
             case LINEAR -> throw new UnsupportedOperationException("The interpolation kind linear is not supported");
         };
     }

@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static com.powsybl.glsk.nc.NcGlskTestUtil.importTestCase;
+import static com.powsybl.glsk.nc.NcGlskTestUtil.justAfter;
 import static com.powsybl.glsk.nc.NcGlskTestUtil.warningsLoggedBy;
 import static com.powsybl.glsk.nc.NcGlskTestUtil.zone;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -31,6 +32,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Tests of the explicitSchedule strategy: the merit order built from the power bid schedules of the SIS profile. The
  * profiles are in the test cases merit-order (one remedial action per scenario, named "mo-..." and valid on 12 August 2029),
  * merit-order-sis-window, merit-order-ra-window, merit-order-no-common-validity and merit-order-resource-classes.
+ * <p>
+ * The bids have the interpolation none: each one is only in force at the exact time of its time points, so each point of the
+ * merit order lasts one nanosecond, from the time of a time point.
  *
  * @author Víctor Cardozo {@literal <victor.cardozo at artelys.com>}
  */
@@ -38,7 +42,6 @@ class NcGlskMeritOrderTest {
 
     private static final String START = "2029-08-12T00:00:00Z";
     private static final String NOON = "2029-08-12T12:00:00Z";
-    private static final String END = "2029-08-13T00:00:00Z";
 
     private static NcGlskDocument document;
     private static List<String> warnings;
@@ -99,7 +102,7 @@ class NcGlskMeritOrderTest {
         String ra = "mo-sorted-up";
         GlskPoint point = onlyPoint(ra);
 
-        assertInterval(point, START, END);
+        assertInterval(point, START, justAfter(START));
         assertEquals(zone(ra), point.getSubjectDomainmRID());
         assertEquals(3, point.getGlskShiftKeys().size());
         assertStep(point.getGlskShiftKeys().get(0), ra, 1, "unit-2", null, 200.);
@@ -142,45 +145,47 @@ class NcGlskMeritOrderTest {
         String ra = "mo-time-series";
         assertEquals(2, document.getGlskPoints(zone(ra)).size());
 
-        // Until noon, B is the cheapest
+        // At midnight, B is the cheapest
         GlskPoint morning = pointAt(ra, START);
-        assertInterval(morning, START, NOON);
+        assertInterval(morning, START, justAfter(START));
         assertStep(morning.getGlskShiftKeys().get(0), ra, 1, "unit-b", null, 200.);
         assertStep(morning.getGlskShiftKeys().get(1), ra, 2, "unit-a", null, 100.);
 
-        // From noon, B has a new price and a new power
+        // At noon, B has a new price and a new power, and A has no time point, so B is alone
         GlskPoint afternoon = pointAt(ra, NOON);
-        assertInterval(afternoon, NOON, END);
-        assertStep(afternoon.getGlskShiftKeys().get(0), ra, 1, "unit-a", null, 100.);
-        assertStep(afternoon.getGlskShiftKeys().get(1), ra, 2, "unit-b", null, 250.);
+        assertInterval(afternoon, NOON, justAfter(NOON));
+        assertEquals(1, afternoon.getGlskShiftKeys().size());
+        assertStep(afternoon.getGlskShiftKeys().getFirst(), ra, 1, "unit-b", null, 250.);
     }
 
     @Test
-    void bidContributesNothingBeforeItsFirstTimePoint() {
+    void eachBidIsOnlyInForceAtItsOwnTimePoints() {
+        // The bid a has a time point at 00:00 and the bid b at 12:00: each one is alone in the merit order at its time point
         String ra = "mo-bid-starts-later";
         assertEquals(2, document.getGlskPoints(zone(ra)).size());
 
         GlskPoint morning = pointAt(ra, START);
         assertEquals(1, morning.getGlskShiftKeys().size());
         assertStep(morning.getGlskShiftKeys().getFirst(), ra, 1, "unit-a", null, 100.);
-        assertEquals(2, pointAt(ra, NOON).getGlskShiftKeys().size());
+        GlskPoint afternoon = pointAt(ra, NOON);
+        assertEquals(1, afternoon.getGlskShiftKeys().size());
+        assertEquals("unit-b", afternoon.getGlskShiftKeys().getFirst().getRegisteredResourceArrayList().getFirst().getmRID());
     }
 
     @Test
     void noPointBeforeTheFirstTimePointOfAnyBid() {
         GlskPoint point = onlyPoint("mo-first-point-at-noon");
 
-        assertInterval(point, NOON, END);
+        assertInterval(point, NOON, justAfter(NOON));
         assertFalse(point.containsInstant(Instant.parse(START)));
     }
 
     @Test
     void timePointWithoutPriceOrPowerIsIgnored() {
+        // The bid b has a complete time point at 00:00 and an incomplete one at 12:00, and the bid a only has one at 00:00
         String ra = "mo-incomplete-time-point";
-        GlskPoint afternoon = pointAt(ra, NOON);
-
-        assertEquals(1, afternoon.getGlskShiftKeys().size());
-        assertStep(afternoon.getGlskShiftKeys().getFirst(), ra, 1, "unit-a", null, 100.);
+        assertEquals(2, pointAt(ra, START).getGlskShiftKeys().size());
+        assertTrue(document.getGlskPoints(zone(ra)).stream().noneMatch(point -> point.containsInstant(Instant.parse(NOON))));
         assertEquals(1, warningsAbout(ra + "-b").size());
         assertTrue(warningsAbout(ra + "-b").getFirst().contains("time points without price or power"));
     }
@@ -267,17 +272,17 @@ class NcGlskMeritOrderTest {
     void sisValidityWindowLimitsTheMeritOrder() {
         NcGlskDocument sisWindow = importTestCase("merit-order-sis-window");
 
+        // Time points at 00:00, 06:00 and 18:00, and a SIS profile valid from 06:00 to 18:00 (excluded): only 06:00 is kept
         GlskPoint point = onlyPoint(sisWindow, zone("ra-sis-window"));
-        assertInterval(point, "2029-08-12T06:00:00Z", "2029-08-12T18:00:00Z");
-        assertFalse(point.containsInstant(Instant.parse(START)));
-        assertFalse(point.containsInstant(Instant.parse("2029-08-12T18:00:00Z")));
+        assertInterval(point, "2029-08-12T06:00:00Z", justAfter("2029-08-12T06:00:00Z"));
     }
 
     @Test
     void raValidityWindowLimitsTheMeritOrder() {
         NcGlskDocument raWindow = importTestCase("merit-order-ra-window");
 
-        assertInterval(onlyPoint(raWindow, zone("ra-ra-window")), "2029-08-12T06:00:00Z", "2029-08-12T18:00:00Z");
+        // Time points at 00:00, 06:00 and 18:00, and an RA profile valid from 06:00 to 18:00 (excluded): only 06:00 is kept
+        assertInterval(onlyPoint(raWindow, zone("ra-ra-window")), "2029-08-12T06:00:00Z", justAfter("2029-08-12T06:00:00Z"));
     }
 
     @Test
@@ -317,7 +322,7 @@ class NcGlskMeritOrderTest {
         // GEN and GEN2 both produce 607 MW
         Network network = EurostagTutorialExample1Factory.createWithMoreGenerators();
 
-        ZonalData<Scalable> zonalScalable = document.getZonalScalable(network, Instant.parse(NOON));
+        ZonalData<Scalable> zonalScalable = document.getZonalScalable(network, Instant.parse(START));
         Scalable scalable = zonalScalable.getData(zone("mo-scalable"));
 
         // Upward: GEN is activated first, up to 700 MW, then GEN2

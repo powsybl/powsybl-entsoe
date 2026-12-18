@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import static com.powsybl.glsk.nc.NcGlskTestUtil.INSTANT;
+import java.time.Instant;
+
 import static com.powsybl.glsk.nc.NcGlskTestUtil.importTestCase;
 import static com.powsybl.glsk.nc.NcGlskTestUtil.twoGeneratorsNetwork;
 import static com.powsybl.glsk.nc.NcGlskTestUtil.zone;
@@ -32,6 +33,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class NcGlskMeritOrderScalingTest {
 
     private static final double EPSILON = 1e-6;
+    // The bids have the interpolation none and a single time point, at 00:00: the GLSK is only found at that instant
+    private static final Instant TIME_POINT = Instant.parse("2029-08-12T00:00:00Z");
 
     private static NcGlskDocument document;
 
@@ -44,7 +47,7 @@ class NcGlskMeritOrderScalingTest {
      * @return the scalable of the merit order of a remedial action of the test case, for the network
      */
     private static Scalable scalable(Network network, String remedialAction) {
-        return document.getZonalScalable(network, INSTANT).getData(zone(remedialAction));
+        return document.getZonalScalable(network, TIME_POINT).getData(zone(remedialAction));
     }
 
     private static void assertSetPoints(Network network, double expectedGen, double expectedGen2) {

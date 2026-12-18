@@ -118,8 +118,10 @@ class NcRemedialActionAvailabilityTest {
 
     @Test
     void meritOrderIsSplitAroundTheUnavailablePeriod() {
+        // The bid has the interpolation none and time points at 00:00, 12:00 and 18:00: the one of 12:00 is within the
+        // unavailable period of the SSI profile (06:00 to 18:00), so only 00:00 and 18:00 are kept
         String remedialAction = "av-explicit-ssi-false";
-        assertEquals(List.of(period(DAY_START, t(6)), period(t(18), DAY_END)), periods(remedialAction));
+        assertEquals(List.of(period(DAY_START, justAfter(DAY_START)), period(t(18), justAfter(t(18)))), periods(remedialAction));
 
         // The merit order of each period has its step
         for (GlskPoint point : document.getGlskPoints(zone(remedialAction))) {

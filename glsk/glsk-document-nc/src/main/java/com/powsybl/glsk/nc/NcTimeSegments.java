@@ -16,8 +16,9 @@ import java.util.List;
 /**
  * Cuts a timeline into segments on which the time series of the NC profiles are constant, whatever their interpolation kind.
  * <p>
- * The time series give values at instants, plus a rule for the gaps between them: with {@code none} the value at a time
- * point holds after it, with {@code next} the value of a time point holds before it, up to its time included. A GLSK point is
+ * The time series give values at instants, plus a rule for the gaps between them: with {@code none} there is no value in
+ * the gaps, only at the time points themselves, with {@code next} the value of a time point holds before it, up to its time
+ * included. A GLSK point is
  * valid over an {@link Interval} {@code [start, end)}: a single closure cannot fit both rules. So each boundary <i>t</i>
  * gives two segments, both encoded as {@code [start, end)}:
  * <ul>

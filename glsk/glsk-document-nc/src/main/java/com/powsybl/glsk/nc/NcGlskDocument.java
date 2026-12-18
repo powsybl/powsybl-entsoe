@@ -226,7 +226,21 @@ public final class NcGlskDocument implements GlskDocument {
 
     @Override
     public ZonalData<Scalable> getZonalScalable(Network network, Instant instant) {
+        warnAboutZonesWithoutGlskAt(instant);
         return new ZonalDataFromGlskDocument<>(this, network, NcGlskDocument::toScalable, instant);
+    }
+
+    /**
+     * Reports the zones that have a GLSK in the document but none at an instant. With the interpolation none, a bid only has
+     * a value at the exact time of its time points, so an instant that is not one of them gets no GLSK for its zone, which
+     * would otherwise go unnoticed.
+     */
+    private void warnAboutZonesWithoutGlskAt(Instant instant) {
+        glskPointsByZone.forEach((zone, points) -> {
+            if (!points.isEmpty() && points.stream().noneMatch(point -> point.containsInstant(instant))) {
+                LOGGER.warn("Zone {} has GLSK points, but none of them applies at {}: the zone has no GLSK at this instant", zone, instant);
+            }
+        });
     }
 
     @Override
